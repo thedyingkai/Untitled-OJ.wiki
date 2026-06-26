@@ -1,4 +1,4 @@
-﻿# OJOS Wiki
+# OJOS Wiki
 
 - [Home](Home)
 - [Documentation Index](DOCS_INDEX)
