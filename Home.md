@@ -1,45 +1,76 @@
-# OJOS 文档索引
+# OJOS Orchestrator
 
-## 架构
+OJOS Orchestrator（OJOS 编排器）是面向 OJOS 服务体系的服务编排产品。它负责导入、校验、规划、安装、连接、启停、观测和诊断 Service。
 
-- [Service-first 架构](architecture/service-first-architecture.md)
-- [Root Runtime Manager](architecture/root-runtime-manager.md)
-- [Service / Endpoint / Link 模型](architecture/service-endpoint-link-model.md)
-- [Set 模型](architecture/set-model.md)
-- [Device 模型](architecture/device-model.md)
-- [Web Shell 边界](architecture/web-shell-boundary.md)
-- [分布式评测模型](architecture/distributed-judge-model.md)
-- [Topology 模型](architecture/topology-model.md)
-- [Service 来源模型](architecture/service-source-model.md)
+它不是 OJ 网站后台，也不实现题库、提交、比赛、用户、公告、训练、Clarification、打印或滚榜。这些能力都属于具体 Service；编排器只处理 Service 之间的安装计划、连接关系、运行状态和拓扑视图。
 
-## Services
+## 核心对象
 
-- [service.yaml 契约](services/service-yaml-contract.md)
-- [Service SDK](services/service-sdk.md)
-- [基础 Service](services/base-services.md)
-- [Gateway Service](services/gateway-service.md)
-- [Web Shell Service](services/web-shell-service.md)
-- [Problem API Service](services/problem-api-service.md)
-- [Judge API Service](services/judge-api-service.md)
-- [Judge Worker Service](services/judge-worker-service.md)
-- [Storage / PostgreSQL Service](services/storage-postgres-service.md)
+正式核心对象只有：
 
-## Runtime
+- Service：最小可安装、可启停、可连接、可观测的功能单元。
+- Set：推荐部署组合，只描述组成和默认关系，不作为运行时对象。
+- Endpoint：运行中 Service 的唯一连接身份，格式固定为 `IP:Port`。
+- Link：`source endpoint -> target endpoint` 的通信授权关系。
+- Operation：需要计划、确认、执行、记录和回滚的编排动作。
+- Topology：Service、Set、Endpoint、Link、Operation、LogView、DiagnosticReport 的关系视图。
+- LogView：按 Service、Endpoint 或 Endpoint host/IP 聚合的日志视图。
+- DiagnosticReport：部署和运行诊断结果。
 
-- [Root Runtime Manager](runtime/root-runtime-manager.md)
-- [Non-root Agent](runtime/non-root-agent.md)
-- [Endpoint Manager](runtime/endpoint-manager.md)
-- [Link Manager](runtime/link-manager.md)
-- [Topology Manager](runtime/topology-manager.md)
-- [Service Registry](runtime/service-registry.md)
+## 正式入口
 
-## Sets / Installer / Release
+正式入口只有 Orchestrator GUI 和 Orchestrator TUI。两者使用同一套 `orchestrator/core` 和 `orchestrator/schemas`，能力必须一致，差别只能是交互形态。
 
-- [预设 Set](sets/predefined-sets.md)
-- [Set Schema](sets/set-schema.md)
-- [Native GUI](installer/native-gui.md)
-- [Terminal TUI](installer/terminal-tui.md)
-- [CLI](installer/cli.md)
-- [Service-first Rebase Gate](release/service-first-rebase-gate.md)
-- [Service-first Acceptance](release/service-first-acceptance.md)
-- [Service-first 迁移计划](roadmap/service-first-migration-plan.md)
+Web Shell 是被编排的业务 Service，不是编排器入口。Gateway 是业务流量入口 Service，不是控制面。
+
+## 数据库边界
+
+Orchestrator 使用独立数据库：
+
+```text
+ORCHESTRATOR_DATABASE_URL
+```
+
+OJ 业务服务使用独立业务数据库：
+
+```text
+OJ_DATABASE_URL
+```
+
+Orchestrator 不写 OJ 业务表；OJ 业务服务也不能直接写 Orchestrator 表。
+
+## 基础 Service
+
+当前基础 Service 包括：
+
+```text
+gateway
+web-shell
+auth
+problem-api
+judge-api
+judge-worker
+postgres
+redis
+storage
+```
+
+每个 Service 必须提供 `service.yaml`。`service.yaml` 是唯一正式 Service 契约。
+
+## 文档
+
+正式文档位于 `docs/`：
+
+- [Service 规范](docs/spec/service-spec.md)
+- [Set 规范](docs/spec/set-spec.md)
+- [Endpoint / Link 规范](docs/spec/endpoint-link-spec.md)
+- [Orchestrator 需求](docs/orchestrator/requirements.md)
+- [Orchestrator 边界](docs/orchestrator/boundary.md)
+- [Action 模型](docs/orchestrator/action-model.md)
+- [GUI / TUI 等价性](docs/orchestrator/gui-tui-parity.md)
+- [Topology 模型](docs/orchestrator/topology-model.md)
+- [Operation 模型](docs/orchestrator/operation-model.md)
+- [Orchestrator 数据库](docs/orchestrator/database.md)
+- [可核对证据](docs/release/evidence.md)
+
+历史文档位于 `docs-temp/`，不作为当前正式架构依据。
