@@ -1,18 +1,18 @@
 # OJOS Wiki
 
-- [首页](Home)
-- [Service 规范](spec/service-spec)
-- [Set 规范](spec/set-spec)
-- [Endpoint / Link](spec/endpoint-link-spec)
+- [Home](Home)
+- [Service spec](spec/service-spec)
+- [Set spec](spec/set-spec)
+- [Endpoint link spec](spec/endpoint-link-spec)
 
 ## Orchestrator
-- [需求](orchestrator/requirements)
-- [边界](orchestrator/boundary)
-- [Action Model](orchestrator/action-model)
-- [GUI / TUI 等价性](orchestrator/gui-tui-parity)
-- [Topology](orchestrator/topology-model)
-- [Operation](orchestrator/operation-model)
-- [数据库](orchestrator/database)
+- [Requirements](orchestrator/requirements)
+- [Boundary](orchestrator/boundary)
+- [Action model](orchestrator/action-model)
+- [GUI/TUI parity](orchestrator/gui-tui-parity)
+- [Topology model](orchestrator/topology-model)
+- [Operation model](orchestrator/operation-model)
+- [Database](orchestrator/database)
 
-## 历史区
-旧文档保存在仓库的 docs-temp/，不作为正式 Wiki 来源。
+## Notes
+Historical documents stay in the repository under docs-temp/ and are not synced as formal wiki source.
