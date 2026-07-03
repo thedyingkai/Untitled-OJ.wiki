@@ -1,6 +1,7 @@
 # OJOS Wiki
 
 - [首页](Home)
+- [v0.1.0 Alpha 快速上手](Alpha-quickstart)
 - [架构文档](Architecture-README)
 - [项目完成度总结](Completeness-summary)
 - [Staging 备份/恢复/回滚演练](Evidence-Staging-drill)
