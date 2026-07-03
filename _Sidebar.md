@@ -1,18 +1,24 @@
 # OJOS Wiki
 
-- [Home](Home)
-- [Service spec](spec/service-spec)
-- [Set spec](spec/set-spec)
-- [Endpoint link spec](spec/endpoint-link-spec)
-
-## Orchestrator
-- [Requirements](orchestrator/requirements)
-- [Boundary](orchestrator/boundary)
-- [Action model](orchestrator/action-model)
-- [GUI/TUI parity](orchestrator/gui-tui-parity)
-- [Topology model](orchestrator/topology-model)
-- [Operation model](orchestrator/operation-model)
-- [Database](orchestrator/database)
-
-## Notes
-Historical documents stay in the repository under docs-temp/ and are not synced as formal wiki source.
+- [首页](Home)
+- [架构文档](Architecture-README)
+- [项目完成度总结](Completeness-summary)
+- [Staging 备份/恢复/回滚演练](Evidence-Staging-drill)
+- [部署清单](Ops-Deployment-checklist)
+- [运维手册](Ops-Ops-runbook)
+- [Action 模型](Orchestrator-Action-model)
+- [编排器边界](Orchestrator-Boundary)
+- [编排器数据库](Orchestrator-Database)
+- [GUI / TUI 等价性](Orchestrator-Gui-tui-parity)
+- [Operation 模型](Orchestrator-Operation-model)
+- [编排器需求](Orchestrator-Requirements)
+- [Topology 模型](Orchestrator-Topology-model)
+- [生产就绪证据](Production-readiness)
+- [发布候选证据](Release-candidate)
+- [发布文档](Release-README)
+- [可核对证据](Release-Evidence)
+- [Service 文档](Services-README)
+- [Endpoint / Link 规范](Spec-Endpoint-link-spec)
+- [Service 规范](Spec-Service-spec)
+- [部署模板规范](Spec-Set-spec)
+- [未完成事项](Unfinished-README)
