@@ -168,7 +168,7 @@ DeployedServiceApi、有效路由、权限和健康。schema 与外部资源副�
 脚本也支持按 Service 发起 `release.rollback`：设置 `OJOS_ROLLBACK_SERVICE`，再用
 `OJOS_ROLLBACK_TARGET_OPERATION_ID` 精确指定原安装，或用 `OJOS_ROLLBACK_RELEASE_VERSION` 限定版本。
 Release 模式必须设置 `OJOS_ROLLBACK_EXECUTE_SERVICE_DRIVER=1`。它与 `OJOS_ROLLBACK_OPERATION_ID`
-互斥，示例见 [运维脚本说明](../../deploy/ops/README.md)。
+互斥，示例见 [运维脚本说明](https://github.com/thedyingkai/Untitled-OJ/blob/main/deploy/ops/README.md)。
 
 ## 备份 / 恢复
 

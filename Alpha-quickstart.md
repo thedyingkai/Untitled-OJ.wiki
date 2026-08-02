@@ -86,5 +86,5 @@ curl -X POST http://127.0.0.1:8090/releases/gateway/install \
 - 拉取注册的是服务契约（`release.yaml`），不会下载或运行服务二进制、镜像。
 - 判题（judge-worker）需要 **Linux + nsjail + cgroup v2 + 特权容器**，Windows 桌面上多半跑不起来；作为
   Linux Docker 镜像使用（`services/judge-worker/Dockerfile`）。
-- 当前代码的 Web UI、商店和生命周期说明见 [Web UI 与插件商店](orchestrator/web-ui.md)。完整平台部署见
-  [部署清单](ops/deployment-checklist.md)。
+- 当前代码的 Web UI、商店和生命周期说明见 [Web UI 与插件商店](Orchestrator-Web-ui)。完整平台部署见
+  [部署清单](Ops-Deployment-checklist)。

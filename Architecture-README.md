@@ -37,4 +37,4 @@ Service 的 API 声明先落到 `service_api_surfaces`。安装到某个 Endpoin
 
 本地部署模板和 Set 可用于播种或推荐组合，但不取代 store 中的 Service、Endpoint、Link 和 Operation。
 
-更细的职责选择见[耦合决策](coupling-decisions.md)，数据所有权见[编排器数据库](../orchestrator/database.md)。
+更细的职责选择见[耦合决策](Architecture-Coupling-decisions)，数据所有权见[编排器数据库](Orchestrator-Database)。

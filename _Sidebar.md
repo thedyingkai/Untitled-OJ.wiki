@@ -1,6 +1,7 @@
 # OJOS Wiki
 
 - [首页](Home)
+- [OJOS 文档索引](Docs)
 - [v0.1.0 Alpha 快速上手](Alpha-quickstart)
 - [架构总览](Architecture-README)
 - [耦合决策：什么留在 core，什么做成驱动](Architecture-Coupling-decisions)

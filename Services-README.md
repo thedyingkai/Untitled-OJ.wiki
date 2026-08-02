@@ -5,7 +5,7 @@
 - `service.yaml` 定义身份、Endpoint 声明、依赖、能力、权限、安全边界和健康检查。
 - `release.yaml` 定义来源、运行时、迁移、路由、API surface、资源注册与可观测性。
 
-两份文件必须使用相同的 Service ID、SemVer、类型、后端协议、端口和健康路径。详细字段见 [Service 规范](../spec/service-spec.md)。
+两份文件必须使用相同的 Service ID、SemVer、类型、后端协议、端口和健康路径。详细字段见 [Service 规范](Spec-Service-spec)。
 
 仓库当前有 12 个基础 Service：
 

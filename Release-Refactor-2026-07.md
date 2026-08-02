@@ -104,4 +104,4 @@ Clippy、七个 Go module 的 test/vet/`govulncheck`、两个 Web 前端的 type
 [Orchestrator CI 30746067945](https://github.com/thedyingkai/Untitled-OJ/actions/runs/30746067945) 与
 [Docker E2E 30746067935](https://github.com/thedyingkai/Untitled-OJ/actions/runs/30746067935) 已在同一 SHA
 通过。push 触发的 Docker E2E 不运行镜像构建、trace 和 load/soak；Staging 与 Ops Drills 也还没有在该 SHA
-上重跑，发布结论继续保持 `NO-GO`。详见 [生产就绪证据](../production-readiness.md)。
+上重跑，发布结论继续保持 `NO-GO`。详见 [生产就绪证据](Production-readiness)。

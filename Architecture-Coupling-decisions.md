@@ -3,8 +3,8 @@
 这份文档说明能力应放在业务服务、编排器 core 还是外部驱动。前四节记录当前选择，最后一节列出仍需处理的
 耦合。
 
-前置阅读：[编排器边界](../orchestrator/boundary.md) 划分编排器与 Gateway、业务服务的责任；
-[入口形态与能力边界](../orchestrator/gui-tui-parity.md) 说明三个入口的分工。
+前置阅读：[编排器边界](Orchestrator-Boundary) 划分编排器与 Gateway、业务服务的责任；
+[入口形态与能力边界](Orchestrator-Gui-tui-parity) 说明三个入口的分工。
 
 ## 一、服务只负责声明，其余三件事都不进服务代码
 

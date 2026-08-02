@@ -16,7 +16,7 @@
   `manager/tui`；`judge-worker` 作为独立 crate 被 `exclude`。edition 2024。关键依赖：
   `ratatui 0.30` + `crossterm 0.29`（TUI）、`clap 4`、`serde_yaml 0.9`、`ureq 3.3`（release 包与商店索引拉取）。
 - **Web UI**（`manager/web`，不在 Rust workspace 内）：Vue 3 + TypeScript + Vite + Pinia，画布为零依赖自研组件；
-  产物 `manager/web/dist` 由 daemon 静态托管，交付链见 [Web UI 与插件商店](orchestrator/web-ui.md)。
+  产物 `manager/web/dist` 由 daemon 静态托管，交付链见 [Web UI 与插件商店](Orchestrator-Web-ui)。
 - **Go 服务**（go-zero/goctl 脚手架，各 `go.mod` 均 `replace ojos-shared => ../../platform/shared/go`）：
   auth-service、gateway、judge-api、problem-service、storage-service、user-service。
 - **judge-worker**：独立 Rust crate（tokio、reqwest、sha2、nsjail）。
@@ -52,7 +52,7 @@ Service / Set / Endpoint / Link / Operation / Topology / LogView / DiagnosticRep
   permission 注册 + auth 注册 → frontend entry → Redis/storage 资源开通 → node dispatch → driver action →
   健康等待 → gateway route 发布。回滚由 `release.rollback` + 前态捕获实现。
 - **能力状态机**：每个 action dispatch 结果标注 `REAL / RUNTIME_PIPELINE / STORE_BACKED / UNSUPPORTED / READONLY`，不受支持的
-  动作绝不走假成功路径（见 [Action 模型](orchestrator/action-model.md)）。
+  动作绝不走假成功路径（见 [Action 模型](Orchestrator-Action-model)）。
 - **权限模型**（`platform/shared/go/security/permission/permission.go`）：principal（user/team/group/service）
   + scope 递归资源边继承（CTE 深度 16）+ allow/deny 且 **deny 优先** + super_admin 短路 + 审计日志 + 过期。
 - **内部服务认证**（`internalauth.go`）：HMAC-SHA256 签名、DB 背书密钥轮换、Redis nonce 防重放、时间戳偏移
@@ -77,7 +77,7 @@ curl -fsS http://127.0.0.1:8080/health   # gateway
 
 ### 编排器 daemon（HTTP 控制面）
 
-REST 入口见 [Action 模型 · 后端 API](orchestrator/action-model.md)，如
+REST 入口见 [Action 模型 · 后端 API](Orchestrator-Action-model)，如
 `POST /actions`、`POST /endpoints`、`POST /operations/plan`、`POST /releases/{name}/install`、
 `GET /topology`、`GET /operations/{id}/logs`。生产环境需设置 `ORCHESTRATOR_INTERNAL_TOKEN`，请求带
 `x-ojos-orchestrator-token` 头。
@@ -90,7 +90,7 @@ cargo run -p ojos-orchestrator-tui -- --repo-root .
 ```
 
 设置 `ORCHESTRATOR_DATABASE_URL` 时使用持久化 store；否则用内存 store 做演示。入口分工见
-[入口形态与能力边界](orchestrator/gui-tui-parity.md)，Web UI 详见 [Web UI 与插件商店](orchestrator/web-ui.md)。
+[入口形态与能力边界](Orchestrator-Gui-tui-parity)，Web UI 详见 [Web UI 与插件商店](Orchestrator-Web-ui)。
 
 ### 判题
 
@@ -108,7 +108,7 @@ deploy/ops/basic-load-soak.sh                                          # load/so
 deploy/ops/staging-drill.sh                                            # 备份/恢复/回滚演练
 ```
 
-完整部署与排障见 [部署清单](ops/deployment-checklist.md) 与 [运维手册](ops/ops-runbook.md)。
+完整部署与排障见 [部署清单](Ops-Deployment-checklist) 与 [运维手册](Ops-Ops-runbook)。
 
 ## 4. 生产缺口
 
@@ -137,7 +137,7 @@ deploy/ops/staging-drill.sh                                            # 备份/
 
 ## 5. 未完成事项
 
-详见 [未完成事项](unfinished/README.md)。摘要：完整 manager 认证模型、HA/failover 拓扑与容量 SLA、
+详见 [未完成事项](Unfinished-README)。摘要：完整 manager 认证模型、HA/failover 拓扑与容量 SLA、
 Redis/MinIO 端到端 TLS、本轮代码基线的 nightly/staging artifact，以及若干代码质量项。
 
 ## 6. 使用判断

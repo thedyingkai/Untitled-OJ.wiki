@@ -23,7 +23,7 @@
 | 运行资产 | Orchestrator 镜像和 bundle 不携带完整业务服务源码、Compose 文件或业务镜像 | local-process/container 生命周期不能仅靠当前 bundle 完成 |
 | 容量与 HA | 只有短时 load/soak 冒烟；没有正式 HA/failover 证据 | 不满足稳定生产发布 |
 
-完整证据和密钥要求见 [生产就绪证据](production-readiness.md)。
+完整证据和密钥要求见 [生产就绪证据](Production-readiness)。
 
 ## 晋级条件
 

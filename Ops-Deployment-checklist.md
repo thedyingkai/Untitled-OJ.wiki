@@ -128,7 +128,7 @@ deploy/ops/rollback-drill.sh
 
 若要按 Service 发起 `release.rollback`，改用 `OJOS_ROLLBACK_SERVICE`，并保留 driver 授权。可选的
 `OJOS_ROLLBACK_TARGET_OPERATION_ID` 用来锁定原安装 Operation；未指定时可用
-`OJOS_ROLLBACK_RELEASE_VERSION` 限定版本。它们的完整示例见 [运维脚本说明](../../deploy/ops/README.md)。
+`OJOS_ROLLBACK_RELEASE_VERSION` 限定版本。它们的完整示例见 [运维脚本说明](https://github.com/thedyingkai/Untitled-OJ/blob/main/deploy/ops/README.md)。
 `OJOS_ROLLBACK_OPERATION_ID` 与 `OJOS_ROLLBACK_SERVICE` 不得同时设置。
 
 ## 备份 / 恢复
