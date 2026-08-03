@@ -52,9 +52,11 @@ client secret，也不得把未签名二进制放入 MSI 或 portable 包。
 
 ## 生产容量候选镜像
 
-`.github/workflows/orchestrator-candidate-images.yml` 只允许从 `main` 手工创建与当前 commit
-绑定的生产容量镜像。它必须构建并推送恰好三个 Linux x64 镜像：control-plane、Agent 和
-capacity fixture。三者都注入同一 `GITHUB_SHA`/`OJOS_BUILD_COMMIT`，并写入
+`.github/workflows/orchestrator-candidate-images.yml` 只允许从 `main` 创建与当前 commit
+绑定的生产容量镜像。提交信息精确为 `feat(orchestrator): freeze v1 release candidate` 时自动
+触发；手工入口仅用于对同一 `main` commit 进行受控重跑。它必须构建并推送恰好三个 Linux
+x64 镜像：control-plane、Agent 和 capacity fixture。三者都注入同一
+`GITHUB_SHA`/`OJOS_BUILD_COMMIT`，并写入
 `org.opencontainers.image.revision`；拉回镜像后必须核对该 label 与 commit 完全一致。
 
 Capacity fixture 的基础镜像输入必须是小写 `name@sha256:<64 hex>` RepoDigest，禁止 tag。
