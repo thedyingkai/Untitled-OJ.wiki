@@ -81,6 +81,8 @@ ojos-orchestrator-agent run \
 
 默认执行账本为 `/var/lib/ojos-agent/identity/execution-ledger.sqlite3`，可用 `--ledger` 指向同一节点上的其他持久路径。账本记录 claim/attempt/副作用结果，用于至少一次投递下的幂等恢复；不得放在临时目录，也不得用控制面数据库备份覆盖。默认 heartbeat 为 10 秒、lease 为 30 秒、传输重试为 1 秒。
 
+私有 OCI Registry 使用 `--registry-credentials /etc/ojos/agent/registry-credentials.json` 显式启用。文件采用严格 schema v1：`{"schema_version":1,"registries":[{"server_address":"ghcr.io","username":"...","password":"..."}]}`；最多 32 个 Registry、文件最大 64 KiB，拒绝未知字段、重复 host、URL、浮动 tag 和跨 Registry 复用。Agent 只把匹配目标 digest 引用 host 的凭据交给 Docker Engine API，不写入 Job、Operation 或日志。该文件必须由服务管理器以只读方式物化；轮换后重启 Agent，让新 worker 重新加载凭据。
+
 Linux systemd 服务示例：
 
 ```ini
@@ -94,7 +96,7 @@ Requires=docker.service
 Type=simple
 User=ojos-agent
 Group=ojos-agent
-ExecStart=/usr/local/bin/ojos-orchestrator-agent run --control-plane https://orchestrator.example.com --identity-dir /var/lib/ojos-agent/identity
+ExecStart=/usr/local/bin/ojos-orchestrator-agent run --control-plane https://orchestrator.example.com --identity-dir /var/lib/ojos-agent/identity --registry-credentials /etc/ojos/agent/registry-credentials.json
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=35s
@@ -145,7 +147,7 @@ SIGINT/SIGTERM 会立即停止接收新连接，唤醒 accept loop，然后排�
 4. 启动新二进制；仅当 ready=200 后恢复流量。
 5. 升级至 `1.0.0` 后，旧 mutation 返回 410；Node push/bearer 路径不再可用。
 
-生产容量/24 小时 soak runner 还必须预置 `ORCHESTRATOR_GATE_RESTART_ARGV_JSON`。它是无需 shell 的 JSON argv，例如由运维提供的受限 systemd/container 重启 helper。门禁直接访问单主动控制面 origin，先写入一个未应用的持久 Operation，再执行真实重启；只有观测到 readiness 中断、60 秒内恢复且同一 Operation 仍可读取时，恢复证据才有效。负载均衡地址不能用于这项门禁，因为它会掩盖控制面重启。
+生产容量/24 小时 soak runner 还必须在专用 Runner.Listener 服务的受保护 `.env` 中预置唯一的 `ORCHESTRATOR_GATE_RESTART_ARGV_JSON`。它是无需 shell 的 JSON argv，argv0 必须是 Ansible 部署并纳入 helper manifest 的受限重启 wrapper；workflow 不从 GitHub Secret 注入第二份值。门禁直接访问单主动控制面 origin，先写入一个未应用的持久 Operation，再执行真实重启；只有观测到 readiness 中断、60 秒内恢复且同一 Operation 仍可读取时，恢复证据才有效。负载均衡地址不能用于这项门禁，因为它会掩盖控制面重启。
 
 ## 备份与恢复
 
@@ -185,29 +187,18 @@ Catalog source、artifact 下载和审计记录，再开放流量。
 
 ## 容量与稳定性门禁
 
-环境先准备 100 Nodes、2,000 Deployments，以及总计至少 10,000 个 Endpoint+Link。门禁自身并发创建 50 个无部署副作用的 health Operation plan，执行 confirm/apply/cancel，并检查 SSE 首事件：
+环境先准备 100 Nodes、2,000 Deployments，以及总计至少 10,000 个 Endpoint+Link。门禁自身并发创建 50 个无部署副作用的 health Operation plan，执行 confirm/apply/cancel，并检查 SSE 首事件。直接运行脚本只用于 smoke 和协议调试：
 
 ```bash
 python3 deploy/ops/orchestrator-capacity-gate.py \
   --base-url https://orchestrator.example.com \
   --ca-file /etc/ojos/control-plane-ca.pem \
-  --profile production \
-  --report artifacts/capacity-production.json
+  --profile smoke \
+  --soak-seconds 0 \
+  --report artifacts/capacity-smoke.json
 ```
 
-默认阈值是读 p95 200 ms、异步 mutation 接受 p95 500 ms、事件 p95 1 秒、恢复 ready 60 秒。CI 可用 `--profile smoke` 和显式较小计数；这只能验证 harness 与协议，不能替代生产规模证据。
-
-24 小时稳定性入口：
-
-```bash
-python3 deploy/ops/orchestrator-capacity-gate.py \
-  --base-url https://orchestrator.example.com \
-  --profile production \
-  --soak-seconds 86400 \
-  --warmup-seconds 600 \
-  --sample-seconds 30 \
-  --report artifacts/soak-24h.json
-```
+默认阈值是读 p95 200 ms、异步 mutation 接受 p95 500 ms、事件 p95 1 秒、恢复 ready 60 秒。smoke 只能验证 harness 与协议，不能替代生产规模证据。正式 production 不接受省略构建身份、动态 token helper、真实重启 helper、runner 连续性或环境 observer 的脚本直跑；唯一受支持入口是下面的首次 workflow dispatch。
 
 它持续检查 ready、永久 RUNNING/ENQUEUING/CANCELLING Operation、过期 Job lease、停止心跳的 LEASED Job、RSS 与线程增长；暖机后 RSS 最大值不得超过基线 10%。24 小时任务应在受控 self-hosted runner 运行，失败时保留 JSON 报告、daemon JSON 日志和 Prometheus 时序。
 
@@ -220,8 +211,13 @@ gh workflow run orchestrator-capacity.yml \
   --ref main \
   -f base_url=https://orchestrator-staging.example.com \
   -f profile=production \
-  -f soak_seconds=86400
+  -f soak_seconds=86400 \
+  -f candidate_image_run_id="$CANDIDATE_IMAGE_RUN_ID"
 ```
+
+`CANDIDATE_IMAGE_RUN_ID` 必须是当前 `main` SHA 对应的
+`orchestrator-candidate-images.yml` 成功首次运行；不得使用其他 commit、rerun 或手工拼出的镜像。完整的 run 身份复核、GitHub Environment 和 runner service 配置命令见
+[`deploy/capacity/README.md`](https://github.com/thedyingkai/Untitled-OJ/blob/main/deploy/capacity/README.md)。
 
 报告会记录实际 checkout 的 `GITHUB_SHA`、经 Actions API 验证的派发时间、runner systemd 服务基线/逐样本/最终连续性证据、请求/实际 soak 秒数、采样数、规模、延迟以及 RSS/线程基线。`release.yml` 只查找同一 `github.sha` 的成功 production artifact，并重新验证 100 Nodes、2,000 Deployments、10,000 Endpoint+Link、50 并发 Operations、24 小时持续时间和全部阈值；找不到有效证据时 `ga-build` 不会开始。
 

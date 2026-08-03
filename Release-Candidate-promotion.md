@@ -32,6 +32,53 @@ GitHub Release，也不得把候选 manifest 的 `published` 改成 `true`。安
 Cargo/npm/Tauri build，不得重新打包、签名、生成 SBOM 或 attestation。发布内容因此与被验收
 候选保持字节级一致。
 
+## 受保护环境与准确执行入口
+
+候选构建前，仓库管理员必须创建 `orchestrator-rc-signing` GitHub Environment，并在该
+Environment 中配置：
+
+- secrets：`AZURE_CLIENT_ID`、`AZURE_TENANT_ID`、
+  `AZURE_SUBSCRIPTION_ID`；
+- variables：`AZURE_ARTIFACT_SIGNING_ENDPOINT`、
+  `AZURE_ARTIFACT_SIGNING_ACCOUNT`、`AZURE_ARTIFACT_SIGNING_PROFILE`、
+  `WINDOWS_PUBLISHER_SUBJECT`。
+
+Azure 身份必须使用 GitHub OIDC federation，federated credential subject 必须精确为
+`repo:OWNER/REPOSITORY:environment:orchestrator-rc-signing`，且服务主体只能授予目标 Artifact
+Signing certificate profile 的 signer 权限。`WINDOWS_PUBLISHER_SUBJECT` 必须与该 profile
+实际签出的证书 subject 完全一致；空值、显示名称或推测值都会使结构化 Authenticode 复核失败。
+候选开始前还必须已经存在同一 SHA 的成功 production capacity artifact；`release.yml` 会自行
+下载并重新验证，不能用 run ID 参数绕过。
+
+在 `main` HEAD、完整提交信息和 production evidence 均已核对后，只能用以下候选入口：
+
+```bash
+export GITHUB_REPOSITORY=OWNER/REPOSITORY
+gh workflow run release.yml \
+  --repo "$GITHUB_REPOSITORY" \
+  --ref main \
+  -f version=1.0.0 \
+  -f publish=false
+```
+
+本命令不接受 `candidate_run_id`。运行必须为首次 attempt；失败后不能 rerun，任何代码、文档、
+workflow 或制品修复都要生成新的候选 SHA，从 OCI 部署和 24 小时容量门禁重新开始。
+
+安全验收完成后，管理员还要创建 `orchestrator-ga-promotion` Environment，并配置下文列出的
+五个精确候选身份变量。只有届时才允许执行：
+
+```bash
+gh workflow run release.yml \
+  --repo "$GITHUB_REPOSITORY" \
+  --ref main \
+  -f version=1.0.0 \
+  -f publish=true \
+  -f candidate_run_id="$CANDIDATE_RUN_ID"
+```
+
+当前目标明确延后安全验收和正式发布，因此上述 promotion 命令只定义未来入口，不得在当前
+候选阶段执行。
+
 ## 候选文件集合
 
 `candidate/payload/` 必须恰好包含 11 个主制品及其 11 个 Sigstore bundle，共 22 个文件。

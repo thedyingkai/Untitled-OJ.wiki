@@ -67,6 +67,9 @@ ojos-orchestrator-desktop --daemon-url https://orchestrator.example.com
 | `--repo-root <path>` | 开发/诊断覆盖；默认自动发现安装资源或 portable 包根 |
 | `--web-root <path>` | 开发/诊断覆盖；默认使用已打包的 `manager/web/dist` |
 | `--data-dir <path>` | 覆盖 SQLite、Agent ledger 与 artifact 目录；默认使用 OS 应用数据目录 |
+| `--registry-credentials <path>` | 仅 embedded 模式；为本地 loopback Agent 提供严格 schema v1 的私有 Registry 凭据文件 |
 | `--daemon-url <url>` | 使用已有 daemon，关闭 embedded backend 与 loopback Agent |
+
+`--registry-credentials` 与远程 Agent 使用同一 64 KiB/32 Registry 严格 JSON 契约；凭据只进入原生 Docker runtime，不注入 WebView、URL、`localStorage` 或日志。Desktop 启动时先校验文件并 fail closed；文件轮换后应重启 Desktop。该参数与 `--daemon-url` 互斥，因为外部 daemon 的 Registry 凭据由其 Node Agent 管理。
 
 `OJOS_DESKTOP_SMOKE=1` 只供 CI 使用：同源页面首次加载完成后退出，用于验证 WebView、静态资源、bootstrap session、内嵌 backend 与资源布局；不应作为日常启动方式。候选门禁同时设置 `OJOS_DESKTOP_SMOKE_DURATION_MS=1800000`，在真实 Tauri WebView 内连续探测认证能力接口、应用 shell 和事件循环 30 分钟；该值必须是整数且不得超过一小时，未启用 smoke 时禁止单独设置。
