@@ -23,7 +23,9 @@ GitHub Release，也不得把候选 manifest 的 `published` 改成 `true`。安
 
 候选构建模式使用 `publish=false`。它运行功能、升级、容量证据、Windows/Linux 构建、
 签名和候选组装，最后只上传 `orchestrator-v1-signed-candidate` Actions artifact；不得调用
-`gh release create`。
+`gh release create`。候选只接受 workflow 的首次 attempt；对同一 run 执行 rerun 会被拒绝，
+修复后必须以新 run 重新形成候选。候选入口还会从 GitHub Commit API 核对完整提交信息必须
+精确为 `feat(orchestrator): freeze v1 release candidate`，不能从其他 `main` commit 生成。
 
 晋级模式必须显式使用 `publish=true` 并提供唯一的 `candidate_run_id`。晋级 job
 `promote-existing-candidate` 只能下载该 run 已经产生的候选、复验信任并发布，不得执行
@@ -50,6 +52,13 @@ Windows 签名使用 GitHub OIDC 登录 Azure，再调用 Azure Artifact Signing
 MSI，最后从已签名文件打包 portable ZIP 并运行 Authenticode 复验。不得使用长期 Azure
 client secret，也不得把未签名二进制放入 MSI 或 portable 包。
 
+OJOS 发布者签署的四个 EXE、MSI 及其包内副本必须从嵌入的 PKCS#7 中解析出 RFC3161
+TSTInfo，验证 timestamp token 签名及其对父 Authenticode 签名的 messageImprint 绑定，并强制
+SHA-256；不能用固定字符串或仅凭存在时间戳证书作为证据。`WebView2Loader.dll` 必须保留有效的
+Microsoft 原签名且不能用 OJOS 证书重签；它的 vendor timestamp 按实际情况记录为 `None`、
+`AuthenticodeLegacy` 或 `RFC3161`，不把供应商的历史签名策略伪写为 OJOS 的发布策略。签名后
+还必须分别从 MSI 安装布局和 portable ZIP 启动一次，不能只检查压缩包结构。
+
 ## 生产容量候选镜像
 
 `.github/workflows/orchestrator-candidate-images.yml` 只允许从 `main` 创建与当前 commit
@@ -66,9 +75,16 @@ reference、commit SHA 与 workflow run ID。容量报告中的 `source_commit`�
 `provenance_commit` 和实际 server build 必须全部等于桌面/服务候选 SHA；仅 tag 相同不构成
 同候选证据。
 
+production report 必须由 workflow 首次 attempt 产生，并携带三个有 digest 的 NDJSON sidecar：
+capacity events、Prometheus snapshots 和 `environment_observations_ndjson`。环境观察必须按
+qualification、每个 Operation round、final 的顺序一一覆盖；首个 Operation round 是暖机后的
+环境基线，10 worker/100 Engine、2,000 个真实容器以及 2,000 Endpoint/8,000 Link 的资源身份
+摘要在全过程保持稳定。
+
 ## Manifest 和证据边界
 
-`candidate/candidate-manifest.json` 只是一份候选证据索引。它记录候选 SHA、候选/容量 run、
+`candidate/candidate-manifest.json` 只是一份候选证据索引。schema v2 记录候选 SHA、候选/容量
+run、候选 workflow attempt（必须为 1）、
 11/11/22 基数、每个 payload 文件的 digest/大小以及证据摘要，并固定保存
 `SECURITY_ACCEPTANCE_PENDING` 与 `published=false`。
 
@@ -76,15 +92,34 @@ reference、commit SHA 与 workflow run ID。容量报告中的 `source_commit`�
 Actions 候选 artifact 中供验收，但二者都不得传给 `gh release create`。晋级时只允许上传已经
 复验的 `candidate/payload/` 22 个文件；manifest 不能被当成签名制品，也不能作为发布状态真值。
 
+候选上传后，workflow 还会生成独立的 `orchestrator-v1-candidate-identity` 证据 artifact，记录
+候选 SHA/run/attempt、candidate manifest SHA-256、Actions artifact ID、REST API 返回的
+`sha256:` digest 和 upload action 返回的 digest。该文件用于安全验收登记，不属于 22 文件
+Release payload，也不能直接授权晋级。
+
+安全验收后，受保护的 `orchestrator-ga-promotion` Environment 必须同时配置以下五个变量，且值
+来自上述候选身份记录：
+
+- `ORCHESTRATOR_SECURITY_ACCEPTED_CANDIDATE_SHA`；
+- `ORCHESTRATOR_SECURITY_ACCEPTED_CANDIDATE_RUN_ID`；
+- `ORCHESTRATOR_SECURITY_ACCEPTED_CANDIDATE_MANIFEST_SHA256`；
+- `ORCHESTRATOR_SECURITY_ACCEPTED_CANDIDATE_ARTIFACT_ID`；
+- `ORCHESTRATOR_SECURITY_ACCEPTED_CANDIDATE_ARTIFACT_DIGEST`（含 `sha256:` 前缀）。
+
+只登记 SHA 不构成验收；run、manifest 或 artifact 任一身份不同都必须重新验收。
+
 ## 晋级时的复验
 
 晋级 job 至少必须完成以下检查：
 
-1. 使用 `candidate_run_id` 下载名称精确匹配的候选 artifact，并拒绝其他 run 或缺失文件；
-2. 校验 manifest 的候选 SHA、workflow run ID、`published=false` 和 11/11/22 基数；
-3. 对 11 个主制品逐一校验 digest、Cosign bundle 与 GitHub attestation；
-4. 校验两个平台的 `SHA256SUMS`；
-5. 要求既有不可变 tag 指向 manifest 中的候选 SHA，并使用 `--verify-tag`；
-6. `gh release create` 的资产列表只能来自 `candidate/payload/`。
+1. 要求候选和晋级 workflow 均为首次 attempt，并从 Actions REST API 要求该 run 恰好存在一个
+   未过期、名称精确匹配且命中全部五个受保护验收值的候选 artifact；
+2. 按精确 artifact ID 下载原始 ZIP，在解包前校验其 SHA-256 等于 REST `artifact.digest`，再校验
+   manifest SHA-256 等于受保护验收值；
+3. 校验 manifest 的候选 SHA、workflow run ID/attempt、`published=false` 和 11/11/22 基数；
+4. 对 11 个主制品逐一校验 digest、Cosign bundle 与 GitHub attestation；
+5. 校验两个平台的 `SHA256SUMS`；
+6. 要求既有不可变 tag 指向 manifest 中的候选 SHA，并使用 `--verify-tag`；
+7. `gh release create` 的资产列表只能来自 `candidate/payload/`。
 
 任一步失败都必须停止晋级，不能退回“重新构建一次”、跳过签名或手工拼接 Release 资产。

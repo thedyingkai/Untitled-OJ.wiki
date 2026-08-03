@@ -38,6 +38,12 @@ services:
 
 Store 类型化 Provider 的 Node 广告与 Agent 本地配置必须使用同一个 ID：`providers.redis.connection_id` 对应 `ORCHESTRATOR_REDIS_CONNECTIONS_JSON/FILE` 的键，`providers.storage.connection_id` 对应 `ORCHESTRATOR_STORAGE_CONNECTIONS_JSON/FILE`，`providers.frontend.asset_store_id` 对应 `ORCHESTRATOR_FRONTEND_ASSET_STORES_JSON/FILE`，`providers.api_registry.registry_id` 对应 `ORCHESTRATOR_API_REGISTRIES_JSON/FILE`。ID 不一致时 plan 或 Agent 执行会明确失败，不会回退为成功；通用 HTTP provisioner 仅在显式设置 `ORCHESTRATOR_ENABLE_EXTERNAL_PROVISIONER_FALLBACK=true` 时启用。Auth/Gateway 同时接受现有的 `ORCHESTRATOR_*_ADMIN_ORIGIN` 和 `ORCHESTRATOR_*_ADMIN_ENDPOINT`，两者并存时 `ENDPOINT` 优先。
 
+Catalog 的 `runtime_capabilities` 是 release-version 级签名字段。`link-probe-v1` 只有在同一 metadata manifest 也精确声明 `orchestrator.link-probe.v1` 时有效；旧 Catalog 缺少字段视为不支持。若 Catalog 与 metadata 不一致，检查 Catalog 生成器和 metadata 包并重新签名，不能修改数据库投影绕过 `CATALOG_METADATA_CAPABILITY_MISMATCH`。
+
+Managed Store endpoint 必须写成 `Node.host_ip:host_port:service_id`。运行时会生成唯一的 Docker `8080/tcp`（或该 release 签名 backend port）PortBinding，投影保留精确 endpoint 和 `release_version`。升级或回滚若继续使用正在运行的旧实例 host port，会返回 `STORE_REPLACEMENT_ENDPOINT_CUTOVER_UNSUPPORTED`；为新实例提供不同端口，待健康和切流完成后再回收旧实例。已有投影的 endpoint/release 不符时需要受控重新部署，不得把它当作可恢复的同一实例。
+
+Topology validate/apply/rollback 会用 Endpoint+service、RuntimeInstance.release_version 和 ServiceRelease manifest 做精确绑定。启用 Link 的 source 必须唯一绑定且具备双重签名能力，否则返回 `TOPOLOGY_LINK_PROBE_RELEASE_BINDING_REQUIRED` 或 `TOPOLOGY_LINK_PROBE_CAPABILITY_REQUIRED`。reconciler 用固定 16 worker、每轮最多 512 Endpoint 和 1,024 Link，执行无重定向、750 ms 超时、4,096-byte 上限的真实 `/health` 与 source-side `/probe`；分批期间 Status 明确为 Unknown/Degraded，证据收齐后才可进入 `IN_SYNC`。历史 diff 不访问当前运行态，服务删除后仍可审计。
+
 远程 Node 运行独立的 `ojos-orchestrator-agent`，通过 mTLS 长轮询领取只分配给本节点的持久 Job，并直接连接本机 Docker Engine。注册分成一次性 `enroll` 和长期 `run` 两步；不要把注册码直接写入 service 参数或环境变量。
 
 先由 admin 在 Web 的 Node 页面创建一次性注册码，或调用 v1 API 后把响应中的 `enrollment_code` 写入权限受限的临时文件：
@@ -205,17 +211,19 @@ python3 deploy/ops/orchestrator-capacity-gate.py \
 
 它持续检查 ready、永久 RUNNING/ENQUEUING/CANCELLING Operation、过期 Job lease、停止心跳的 LEASED Job、RSS 与线程增长；暖机后 RSS 最大值不得超过基线 10%。24 小时任务应在受控 self-hosted runner 运行，失败时保留 JSON 报告、daemon JSON 日志和 Prometheus 时序。
 
+production harness 不再使用宿主机 `/proc/uptime` 或 systemd wrapper 代替 runner 在线时间。它把 `RUNNER_NAME`、当前进程的 `actions.runner.*.service` 和 `systemctl show` 返回的 ControlGroup 严格绑定，再沿当前 Job 的 `/proc` PPID 链定位真实的 `Runner.Listener` 祖先进程。门禁只接受 workflow 首次运行；使用 Actions API 的 `Date` 与 workflow `created_at`，结合 unit 的 MONOTONIC 年龄和 Listener 的 BOOTTIME 启动 tick，分别证明两者在派发前已连续运行至少一小时，本机墙钟只做 30 秒偏差预检。基线、每个 30 秒采样和最终检查的 boot ID、ControlGroup、unit、InvocationID、MainPID、Listener PID/启动 tick 和观测进程身份必须完全一致。BOOTTIME 读数由两次 MONOTONIC 读数夹逼，普通调度延迟不会被误判为 suspend，而真实的 BOOTTIME-MONOTONIC offset 变化仍会使门禁失败。workflow token 仅授予 `actions: read`，不会写入报告。
+
 GA release 不接受 smoke、容量-only、其他 commit 或手工填写的结论。候选 commit 必须先在带 `orchestrator-soak` label 的专用 self-hosted runner 上完成 `orchestrator-capacity.yml` 的 production 任务：
 
 ```bash
 gh workflow run orchestrator-capacity.yml \
-  --ref candidate-v1 \
+  --ref main \
   -f base_url=https://orchestrator-staging.example.com \
   -f profile=production \
   -f soak_seconds=86400
 ```
 
-报告会记录实际 checkout 的 `GITHUB_SHA`、请求/实际 soak 秒数、采样数、规模、延迟以及 RSS/线程基线。`release.yml` 只查找同一 `github.sha` 的成功 production artifact，并重新验证 100 Nodes、2,000 Deployments、10,000 Endpoint+Link、50 并发 Operations、24 小时持续时间和全部阈值；找不到有效证据时 `ga-build` 不会开始。
+报告会记录实际 checkout 的 `GITHUB_SHA`、经 Actions API 验证的派发时间、runner systemd 服务基线/逐样本/最终连续性证据、请求/实际 soak 秒数、采样数、规模、延迟以及 RSS/线程基线。`release.yml` 只查找同一 `github.sha` 的成功 production artifact，并重新验证 100 Nodes、2,000 Deployments、10,000 Endpoint+Link、50 并发 Operations、24 小时持续时间和全部阈值；找不到有效证据时 `ga-build` 不会开始。
 
 ## 故障判断
 

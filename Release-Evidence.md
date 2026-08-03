@@ -58,11 +58,12 @@ platform/schemas/orchestrator/       OpenAPI、published action、Agent protocol
 
 - `deploy/ops/orchestrator-preflight.sh`：生产 PostgreSQL/TLS/OIDC/Node CA/Catalog/artifact/Web build 配置 fail closed。
 - `deploy/ops/orchestrator-backup.sh`、`orchestrator-restore.sh`：PostgreSQL 与 OCI artifact 的一致备份、checksum 和失败切回。
-- `deploy/ops/orchestrator-capacity-gate.py`：100/2000/10000/50、真实重启、延迟和 24 小时稳定性。
+- `deploy/ops/orchestrator-capacity-gate.py`：100/2000/10000/50、真实重启、延迟和 24 小时稳定性；通过受保护的无 shell helper 在 qualification、每个 Operation round 和 final 记录独立 Engine/容器/网络环境证据 sidecar。
 - `deploy/ops/validate-orchestrator-ga-evidence.py`：拒绝错误 commit、smoke、短时或阈值不合格报告。
-- `.github/workflows/release.yml`：手工创建不可变签名候选，串联功能/升级门禁、同 commit production evidence、多平台构建、Azure OIDC Artifact Signing、布局 smoke、SHA256、SPDX SBOM、provenance、逐主制品 Sigstore 和 attestation；tag 不触发该 workflow。
-- `deploy/release/orchestrator-candidate.py`：锁定 11 个主制品、11 个 Sigstore bundle 和精确 22 文件 payload，并生成 `SECURITY_ACCEPTANCE_PENDING`、`published=false` 的证据 manifest。
-- `deploy/release/verify-orchestrator-v1-trust.sh`：晋级前逐一复验 11 个主制品的 manifest digest、Cosign 身份、GitHub attestation 与平台 checksum。
+- `.github/workflows/release.yml`：手工创建不可变签名候选，拒绝 workflow rerun，串联功能/升级门禁、同 commit production evidence、多平台构建、Azure OIDC Artifact Signing、布局 smoke、SHA256、SPDX SBOM、provenance、逐主制品 Sigstore 和 attestation；上传后用 Actions API 固定 artifact ID/digest 并生成独立候选身份记录；tag 不触发该 workflow。
+- `deploy/release/orchestrator-candidate.py`：锁定首次 workflow attempt、11 个主制品、11 个 Sigstore bundle 和精确 22 文件 payload，验证结构化 Authenticode/容量身份，并生成 `SECURITY_ACCEPTANCE_PENDING`、`published=false` 的 schema v2 证据 manifest；晋级时核对受保护的 run/manifest/artifact 身份。
+- `deploy/release/authenticode-timestamp.ps1` 与 `verify-windows-authenticode.ps1`：从嵌入签名解析并验证 OJOS 制品的 RFC3161/SHA-256 token 与父签名绑定，如实记录 Microsoft WebView2Loader 的原始 timestamp 协议。
+- `deploy/release/verify-orchestrator-v1-trust.sh`：晋级前锁定首次 candidate attempt，并逐一复验 11 个主制品的 manifest digest、Cosign 身份、GitHub attestation 与平台 checksum。
 - `deploy/ops/tests/test_release_workflow_policy.py`：静态锁定候选/晋级互斥、无 tag trigger、Azure 签名顺序、无重建晋级及 manifest 不进入 Release 资产。
 - `.github/workflows/orchestrator-candidate-images.yml`：从 `main` 同一 SHA 构建 control-plane、Agent、capacity fixture 三个 digest 候选镜像；fixture base 必须 digest 固定，每个镜像都写 revision label、启用 BuildKit provenance/SBOM、生成 GitHub attestation，并在拉回核对后上传 digest evidence。
 

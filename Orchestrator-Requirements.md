@@ -22,7 +22,7 @@ Store 拥有：
 - `Deployment` 与 `RuntimeInstance`；
 - 节点放置、container ID、实际 RepoDigest、desired/observed state 和 health。
 
-Catalog v2 必须表达 semver、channel、平台、最低编排器版本、依赖、metadata SHA-256、OCI digest 和签名。生产只接受可信 Catalog 和不可变 OCI digest。
+Catalog v2 必须表达 semver、channel、平台、最低编排器版本、依赖、metadata SHA-256、OCI digest 和签名。生产只接受可信 Catalog 和不可变 OCI digest。`runtime_capabilities` 属于具体 release version，并包含在 RFC 8785/JCS + Ed25519 签名负载中；字段缺失等同于空集，不能从同一服务的其他版本继承。`link-probe-v1` 还要求同一 metadata manifest 的 `apis` 精确声明 `orchestrator.link-probe.v1`（HTTP、default port、`GET /probe`、global/public/stable/v1、无 caller filter），两侧不一致时以 `CATALOG_METADATA_CAPABILITY_MISMATCH` 在导入或计划产生任何副作用前拒绝。
 
 ### Topology
 
@@ -45,6 +45,7 @@ Operation、日志、诊断、容器 ID、实时健康和画布坐标不得写�
 
 - “仅导入”只注册并校验 Release，不调用 Docker。
 - Managed 安装明确指定 `target_node_id`，默认 `start=true`；流程为 plan/confirm、artifact 交付、pull/create/start、健康验证和投影提升。
+- Managed `endpoint` 是 `ip:host_port:service_id` 的类型化绑定：IP 必须等于目标 Node 的 `host_ip`，service 必须等于选中的 release；Docker 只把签名 manifest 的 backend container port 映射到该 host port。Runtime 投影必须保留 endpoint、精确 `release_version`、container ID 和实际 RepoDigest。升级/回滚复用仍被旧实例占用的 host port 时 fail closed，必须显式提供新的 port 才能执行无重叠切换。
 - External 安装不接管进程，但必须验证 endpoint 真实健康。
 - 安装失败保留 imported Release，补偿 Deployment、container、Endpoint、route/provider 副作用；不能显示 installed/running。
 - 升级在旧实例仍可恢复时创建并验证新实例，健康且切换完成后才移除旧实例；失败恢复旧实例。
@@ -58,6 +59,7 @@ Operation、日志、诊断、容器 ID、实时健康和画布坐标不得写�
 - apply 使用 saga 与类型化补偿；所有必要步骤成功后才推进 applied head。
 - 结果不可证明时 Job/Operation 进入 `NEEDS_ATTENTION`；补偿失败时 Status 为 `DEGRADED`，reconciler 持续对账。
 - Web/TUI 只能读取正式 `TopologyStatus` 展示健康和 drift。
+- 每条启用 Link 的 source Endpoint 必须恰好绑定一个已验证的 RuntimeInstance，并按该实例的精确 `release_version` 找到同时通过 Catalog/manifest 双重声明的 link-probe 能力；缺失、多重绑定或版本不符分别以 `TOPOLOGY_LINK_PROBE_RELEASE_BINDING_REQUIRED` / `TOPOLOGY_LINK_PROBE_CAPABILITY_REQUIRED` 拒绝 validate/apply/rollback。状态对 Endpoint 执行真实 `/health` 请求，对 Link 执行 source `/probe?target=...` 请求；不得使用隐藏路由、provider 自报或同服务其他版本的能力代替网络证据。历史 revision diff 只比较不可变 Spec，不依赖当前 Runtime/Catalog 状态。
 
 ## API 与 action
 

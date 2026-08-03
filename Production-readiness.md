@@ -15,8 +15,8 @@
 | 存储 | Desktop 使用 SQLite；远程 daemon 强制 PostgreSQL。SQLite 启用 WAL、外键、busy timeout 和旁路文件锁；PostgreSQL 使用 r2d2 连接池、证书校验 TLS、迁移 checksum 和专用 advisory-lock 连接。两者失败均不回退内存。 | `services/orchestrator/storage/`、`sqlite_contract.rs`、`postgres_contract.rs` |
 | 并发与恢复 | 持久 Operation/Job、lease CAS、heartbeat、retry、event 去重、启动恢复、SIGTERM 最长 30 秒排空；结果不可证明时进入 `NEEDS_ATTENTION`。事务只包状态转换，下载、Docker、探测和 provider I/O 在事务外。 | `services/orchestrator/control-plane/`、backend 恢复测试 |
 | Node/runtime | 一次性注册码兑换 SPIFFE Node ID 的 mTLS 证书，30 天有效、提前 7 天续签、可吊销；Node 长轮询领取本节点 Job，本地 SQLite ledger 保证幂等；Docker 走 Engine API socket/pipe 并核对 RepoDigest。 | `services/orchestrator/agent/`、`services/orchestrator/runtime/`、`backend/tests/docker_agent_v1_e2e.rs` |
-| Store | Catalog v2 信任、依赖/平台/版本选择、OCI digest、导入与 Managed/External 安装、升级/回滚/卸载、健康投影和补偿；缺少 provider 时 plan 失败。 | `services/orchestrator/manager/`、Store API/contract tests |
-| Topology | 不可变 revision、强 ETag、确定性 diff、validate/apply/rollback saga、Status、drift、审计和按用户布局。 | storage topology contract、backend API tests、Web Playwright |
+| Store | Catalog v2 信任、依赖/平台/版本选择、OCI digest、release-version 签名能力、精确 endpoint/port 绑定、导入与 Managed/External 安装、升级/回滚/卸载、健康投影和补偿；缺少 provider 时 plan 失败。 | `services/orchestrator/manager/`、Store API/contract tests |
+| Topology | 不可变 revision、强 ETag、确定性历史 diff、按精确 Runtime release 绑定的真实 Endpoint/Link probe、validate/apply/rollback saga、Status、drift、审计和按用户布局。 | storage topology contract、backend API/probe tests、Web Playwright |
 | 身份与 API | `/api/v1`、Problem Details、request id、Idempotency-Key、cursor、SSE；远程 Web OIDC Code + PKCE、TUI Device Flow、viewer/operator/admin RBAC、append-only audit。 | OpenAPI/action contract、backend auth tests、Web/TUI fixtures |
 | Desktop/UI | Tauri WebView 内嵌同源 Web UI、随机 loopback backend 与 Agent、HttpOnly bootstrap session；Web/TUI published action 对齐，持续运行测试可配置到 30 分钟。 | `manager/desktop/`、`manager/web/`、`manager/tui/` |
 | 运维 | fail-closed preflight、live/ready、Prometheus、可选 OTLP、日志保留、PostgreSQL + artifact 备份恢复、容量/恢复/soak runner。 | `docs/orchestrator/operations-v1.md`、`deploy/ops/` |
@@ -51,13 +51,15 @@ contract-gates
 - 100 Nodes、2,000 Deployments、10,000 Endpoint+Link、50 并发 Operations；
 - 读 p95 ≤ 200 ms、异步 mutation 接受 p95 ≤ 500 ms、事件 p95 ≤ 1 秒；
 - 真实控制面重启后 ≤ 60 秒 ready，重启前持久 Operation 仍存在；
-- 连续运行 ≥ 24 小时，且无永久 Operation、失联 lease、连接/线程泄漏，暖机后 RSS 增长 < 10%。
+- 连续运行 ≥ 24 小时，且无永久 Operation、失联 lease、连接/线程泄漏，暖机后 RSS 增长 < 10%；
+- 首次 workflow attempt 的环境 sidecar 完整覆盖 qualification、每个 Operation round 和 final，
+  证明 10 worker×10 独立 Engine、2,000 个真实运行/健康容器及无 drift 网络资源身份始终一致。
 
 `release.yml` 会下载 production artifact，并用 `deploy/ops/validate-orchestrator-ga-evidence.py` 重新核对 commit、profile、规模、时长和阈值。smoke 或其他 commit 的报告会被拒绝。
 
 ### 2. 签名多平台 GA 制品
 
-GA build 必须实际产出并验证 Windows x64 的 MSI/portable ZIP，以及 Linux x86_64 的 DEB/AppImage/tar.gz；每个平台必须同时有 SHA256SUMS、SPDX SBOM、provenance、逐文件 Sigstore bundle 和 build provenance attestation。安装版与 portable 包必须通过真实资源布局 smoke，且 Desktop 不依赖仓库当前目录、不打开外部浏览器。
+GA build 必须实际产出并验证 Windows x64 的 MSI/portable ZIP，以及 Linux x86_64 的 DEB/AppImage/tar.gz；每个平台必须同时有 SHA256SUMS、SPDX SBOM、provenance、逐文件 Sigstore bundle 和 build provenance attestation。Windows 四个 EXE 和 MSI 必须验证结构化 RFC3161/SHA-256 timestamp token，`WebView2Loader.dll` 保留并如实报告 Microsoft 原签名。安装版与 portable 包必须分别通过独立启动 smoke，且 Desktop 不依赖仓库当前目录、不打开外部浏览器。
 
 在这些 artifact 生成、重新下载验证并与候选 commit/tag 对齐前，不得声称已经 GA。
 
@@ -80,9 +82,9 @@ CI 中重新运行并保留 artifact，本地结果不替代候选结果。
 
 每次候选运行至少记录：
 
-- 完整 commit SHA、workflow run ID、触发方式和时间；
+- 完整 commit SHA、workflow run ID/attempt、触发方式和时间；候选与容量证据只接受首次 attempt；
 - 使用的 profile、规模、持续时间和阈值；
-- artifact 名称与 SHA-256；
+- artifact 名称与 SHA-256；签名候选还要登记 candidate manifest SHA-256、Actions artifact ID、REST `artifact.digest` 和 upload action digest；
 - 所有跳过、重试和失败步骤；
 - 若只修改证据文档，明确写出它所描述的代码 SHA，不能把文档 commit 冒充被测 commit。
 
