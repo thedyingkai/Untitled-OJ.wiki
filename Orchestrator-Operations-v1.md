@@ -65,11 +65,16 @@ install -d -m 0700 /var/lib/ojos-agent/identity
 ojos-orchestrator-agent enroll \
   --control-plane https://orchestrator.example.com \
   --ca /etc/ojos/control-plane-ca.pem \
+  --expected-node-id worker-01 \
   --identity-dir /var/lib/ojos-agent/identity \
   --enrollment-code-file /run/ojos/enrollment-code
 ```
 
-成功时命令输出一行 JSON，包含 `node_id`、SPIFFE ID、证书 serial、`not_after_ms` 和 `renew_after_ms`。identity 目录保存版本化证书、私钥、控制面 CA 与当前 generation 指针；它必须位于本地持久磁盘并只允许 Agent 服务账号访问。注册码兑换完成后删除临时文件，不要备份或重复使用。
+成功时命令输出一行 JSON，包含 `node_id`、SPIFFE ID、证书 serial、`not_after_ms` 和 `renew_after_ms`。`--expected-node-id` 在预置环境中应始终传入：它把结果固定到该 Node，返回其他身份时命令失败；人工恢复省略该参数时，只接受所选 generation 自身证书中的精确 Node/SPIFFE 绑定。Agent 会在首次请求前，把与注册码摘要、控制面 origin、预期 Node（如有）和服务器 CA 摘要绑定的 CSR/私钥原子写入 identity 目录。若控制面已提交兑换但响应丢失，重试会复用字节完全相同的 CSR；同一 CSR 仅在原证书仍处于 ACTIVE 且有效期内时得到原证书，吊销、尚未生效、过期或不同 CSR 的重放都会被拒绝。
+
+尝试新注册码不会销毁旧的未决 CSR/私钥：各注册码的完整 pending 尝试按摘要持久归档，切回旧注册码仍会恢复其原始密钥。只有某次身份通过控制面的只读 mTLS 账本校验、generation 被原子发布为 current 且无更新 generation 会被回退后，Agent 才写入不含私钥的 completed marker 并清理其他未决尝试。因此请求提交、响应丢失、generation 发布、在线校验或 current 更新任一边界掉电都可恢复；`ENROLLED`/`RECOVERED` 绝不只代表本地文件存在。
+
+identity 目录保存版本化证书、私钥、控制面 CA、注册恢复状态与当前 generation 指针；它必须位于本地持久磁盘并只允许 Agent 服务账号访问。completed marker 只保存 CSR、绑定摘要和证书 serial，不保存私钥。只有命令成功或输出 `RECOVERED` 后才删除临时注册码文件；不要备份或把它复用到其他 Node。
 
 前台验证：
 
@@ -114,7 +119,7 @@ Node 证书默认有效 30 天，控制面把 `renew_after_ms` 设为到期前 7
 
 - `GET /api/v1/healthz/live`：进程存活，不访问业务锁。
 - `GET /api/v1/healthz/ready`：验证持久存储、schema 和恢复结果；失败返回 `503` 与 `Retry-After`。
-- `GET /metrics`：Prometheus text format，包含请求总量/延迟、活跃请求、过载拒绝、OTLP 丢弃、RSS、线程数，以及按状态统计的持久 Job、过期 lease、最旧 LEASED Job 心跳年龄和 Job 指标读取失败标志。
+- `GET /metrics`：Prometheus text format，包含请求总量/延迟、活跃请求、过载拒绝、OTLP 丢弃、RSS、线程数，以及按状态统计的持久 Job、过期 lease、最旧 LEASED Job 心跳年龄和 Job 指标读取失败标志。它还输出持久化的过期 lease 转换、超过 300 秒 Operation、无效 Operation 时间戳、控制面启动次数，以及观测错误和状态加载标志；持久快照无法读取或计数 checkpoint 失败时返回 `503`，不把缺失值伪装成零。
 - 所有 429/503 响应都带 `Retry-After`。连接队列满时不创建新工作线程。
 
 stderr 每行是一条 JSON，`http_request_completed` 至少包含 `request_id`、method、无查询参数 path、低基数 route、status、duration、peer，以及响应中出现的 `operation_ids`、`job_ids`、`node_ids` 和业务状态。请求体、令牌、Cookie、Catalog 密钥和证书不会写日志。
