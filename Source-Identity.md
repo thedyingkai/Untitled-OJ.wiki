@@ -2,5 +2,5 @@
 
 - Repository: `thedyingkai/Untitled-OJ`
 - Branch: `main`
-- Commit SHA: `beaa0060ae5b757a5ff8e1b343c9b32ed405ea1f`
-- Workflow run: <https://github.com/thedyingkai/Untitled-OJ/actions/runs/31713361537>
+- Commit SHA: `ea1d251d088143b119df0cb2c7325072a438bcf4`
+- Workflow run: <https://github.com/thedyingkai/Untitled-OJ/actions/runs/31750845497>
