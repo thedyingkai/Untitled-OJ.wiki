@@ -6,6 +6,8 @@
 - [v0.1.0 Alpha 快速上手](Alpha-quickstart)
 - [Orchestrator v1.0 架构总览](Architecture-README)
 - [Orchestrator v1.0 耦合决策](Architecture-Coupling-decisions)
+- [架构重构执行计划](Architecture-Refactoring-plan)
+- [服务契约与生成关系](Architecture-Service-authoring)
 - [部署清单](Ops-Deployment-checklist)
 - [运维手册](Ops-Ops-runbook)
 - [Orchestrator v1 Action 模型](Orchestrator-Action-model)
