@@ -10,6 +10,7 @@
 - [架构重构执行计划](Architecture-Refactoring-plan)
 - [服务契约与生成关系](Architecture-Service-authoring)
 - [Store 与 Deployment 的应用边界](Architecture-Store)
+- [Web 客户端的功能边界](Architecture-Web-client)
 - [部署清单](Ops-Deployment-checklist)
 - [运维手册](Ops-Ops-runbook)
 - [Orchestrator v1 Action 模型](Orchestrator-Action-model)
