@@ -8,6 +8,7 @@
 - [Orchestrator v1.0 耦合决策](Architecture-Coupling-decisions)
 - [架构重构执行计划](Architecture-Refactoring-plan)
 - [服务契约与生成关系](Architecture-Service-authoring)
+- [Store 与 Deployment 的应用边界](Architecture-Store)
 - [部署清单](Ops-Deployment-checklist)
 - [运维手册](Ops-Ops-runbook)
 - [Orchestrator v1 Action 模型](Orchestrator-Action-model)
