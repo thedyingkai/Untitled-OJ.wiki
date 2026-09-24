@@ -9,6 +9,7 @@
 - [Orchestrator v1.0 耦合决策](Architecture-Coupling-decisions)
 - [执行契约与 Docker 驱动](Architecture-Execution-contracts)
 - [架构重构执行计划](Architecture-Refactoring-plan)
+- [仓储边界与历史兼容](Architecture-Repository-boundary)
 - [服务契约与生成关系](Architecture-Service-authoring)
 - [Store 与 Deployment 的应用边界](Architecture-Store)
 - [Web 客户端的功能边界](Architecture-Web-client)
