@@ -6,6 +6,7 @@
 - [v0.1.0 Alpha 快速上手](Alpha-quickstart)
 - [Orchestrator v1.0 架构总览](Architecture-README)
 - [后台协调的职责与恢复边界](Architecture-Background-coordination)
+- [控制面与 Auth 的权限边界](Architecture-Control-plane-auth)
 - [Orchestrator v1.0 耦合决策](Architecture-Coupling-decisions)
 - [执行契约与 Docker 驱动](Architecture-Execution-contracts)
 - [架构重构执行计划](Architecture-Refactoring-plan)
