@@ -11,6 +11,7 @@
 - [架构重构执行计划](Architecture-Refactoring-plan)
 - [仓储边界与历史兼容](Architecture-Repository-boundary)
 - [服务契约与生成关系](Architecture-Service-authoring)
+- [Go 服务生命周期](Architecture-Service-lifecycle)
 - [Store 与 Deployment 的应用边界](Architecture-Store)
 - [Web 客户端的功能边界](Architecture-Web-client)
 - [部署清单](Ops-Deployment-checklist)
