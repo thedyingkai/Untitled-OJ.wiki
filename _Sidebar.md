@@ -7,6 +7,7 @@
 - [Orchestrator v1.0 架构总览](Architecture-README)
 - [后台协调的职责与恢复边界](Architecture-Background-coordination)
 - [Orchestrator v1.0 耦合决策](Architecture-Coupling-decisions)
+- [执行契约与 Docker 驱动](Architecture-Execution-contracts)
 - [架构重构执行计划](Architecture-Refactoring-plan)
 - [服务契约与生成关系](Architecture-Service-authoring)
 - [Store 与 Deployment 的应用边界](Architecture-Store)
